@@ -352,6 +352,25 @@ function adjacentColumn(colId, dir) {
   return next ? next.id : null;
 }
 
+/*
+ * Sort by due date: cards with a date come first, earliest first
+ * (overdue at the top, where they need attention); cards with no date
+ * keep their relative order at the bottom. Array.sort is stable, so
+ * equal dates stay in their previous order.
+ */
+function sortColumnByDue(colId) {
+  const list = board.tasks[colId];
+  if (!list || list.length < 2) return;
+  list.sort((a, b) => {
+    const da = parseDue(a.due), db = parseDue(b.due);
+    if (da && db) return da.getTime() - db.getTime();
+    if (da) return -1;
+    if (db) return 1;
+    return 0;
+  });
+  save(); render();
+}
+
 function addColumn(name) {
   const clean = name.trim().slice(0, 30);
   if (!clean) return;
@@ -486,6 +505,15 @@ function render() {
     renameBtn.title = "Rename column";
     renameBtn.setAttribute("aria-label", "Rename column " + c.name);
     renameBtn.addEventListener("click", () => title.dispatchEvent(new Event("dblclick")));
+    /* Sort by due date: earliest first, undated cards last. */
+    const sortBtn = document.createElement("button");
+    sortBtn.type = "button";
+    sortBtn.className = "iconbtn";
+    sortBtn.textContent = "⇅";
+    sortBtn.title = totalInCol < 2 ? "Nothing to sort" : "Sort cards by due date (earliest first, undated last)";
+    sortBtn.setAttribute("aria-label", "Sort " + c.name + " cards by due date");
+    sortBtn.disabled = totalInCol < 2;
+    sortBtn.addEventListener("click", () => sortColumnByDue(c.id));
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "iconbtn danger";
@@ -494,7 +522,7 @@ function render() {
     delBtn.disabled = board.columns.length <= 1;
     delBtn.setAttribute("aria-label", "Delete column " + c.name);
     delBtn.addEventListener("click", () => deleteColumn(c.id));
-    actions.append(count, renameBtn, delBtn);
+    actions.append(count, sortBtn, renameBtn, delBtn);
     h2.append(title, actions);
 
     const wrap = document.createElement("div");
