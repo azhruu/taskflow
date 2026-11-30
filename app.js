@@ -456,6 +456,9 @@ function render() {
                : "No cards match \"" + searchQuery.trim() + "\"")
     : "";
 
+  /* Clear-filter button: only shown while a filter is active. */
+  $("clearFilterBtn").hidden = !filtering;
+
   for (const c of board.columns) {
     const section = document.createElement("section");
     section.className = "col";
@@ -792,6 +795,21 @@ $("search").addEventListener("keydown", (e) => {
 
 /* Overdue-only filter: show just the cards past their due date. */
 $("overdueOnly").addEventListener("change", () => { overdueOnly = $("overdueOnly").checked; render(); });
+
+/*
+ * Clear filters: one click empties the search box and unticks Overdue
+ * only — the label-chip filter fills the search box, so it clears too.
+ * Esc in the search box already cleared the text; this also resets the
+ * checkbox, which had no reset of its own.
+ */
+function clearFilters() {
+  searchQuery = "";
+  overdueOnly = false;
+  $("search").value = "";
+  $("overdueOnly").checked = false;
+  render();
+}
+$("clearFilterBtn").addEventListener("click", clearFilters);
 
 /*
  * Keyboard shortcut: press N anywhere except while typing in a field to
