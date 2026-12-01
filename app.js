@@ -342,6 +342,27 @@ function moveTask(id, toCol) {
 }
 
 /*
+ * Duplicate a card: copy it (title, labels, due date) into the same
+ * column, right after the original, with a fresh id. Recurring tasks
+ * are the usual case — the copy keeps everything, the user edits the
+ * title if it needs to differ.
+ */
+function duplicateTask(id) {
+  const found = findTask(id);
+  if (!found) return;
+  let newId = Date.now();
+  while (findTask(newId)) newId++;
+  const copy = {
+    id: newId,
+    title: found.task.title,
+    labels: Array.isArray(found.task.labels) ? found.task.labels.slice() : [],
+    due: found.task.due || null,
+  };
+  board.tasks[found.col].splice(found.i + 1, 0, copy);
+  save(); render();
+}
+
+/*
  * Drag-free move: the column next to `colId` in `dir` (+1 right, -1 left),
  * or null at the board's edge. The ◀ ▶ buttons on a card use this so a
  * card can change columns without dragging (touch, keyboard, mouse).
@@ -624,6 +645,11 @@ function render() {
         openDueFor = openDueFor === t.id ? null : t.id;
         render();
       });
+      const dupBtn = document.createElement("button");
+      dupBtn.type = "button";
+      dupBtn.className = "labelbtn"; dupBtn.textContent = "⧉"; dupBtn.title = "Duplicate card";
+      dupBtn.setAttribute("aria-label", "Duplicate card " + t.title);
+      dupBtn.addEventListener("click", (e) => { e.stopPropagation(); duplicateTask(t.id); });
       const del = document.createElement("button");
       del.className = "del"; del.textContent = "✕"; del.title = "Delete";
       del.addEventListener("click", () => {
@@ -633,7 +659,7 @@ function render() {
         const f = findTask(t.id);
         if (f) { board.tasks[f.col].splice(f.i, 1); save(); render(); }
       });
-      main.append(span, prevBtn, nextBtn, tagBtn, dueBtn, del);
+      main.append(span, prevBtn, nextBtn, tagBtn, dueBtn, dupBtn, del);
       el.appendChild(main);
 
       /* Due date: a chip (red when overdue, amber when due today), or a date picker. */

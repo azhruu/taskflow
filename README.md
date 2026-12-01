@@ -22,6 +22,7 @@
 - 🪧 Empty-column placeholder — a column with no cards says "No cards yet — drag one here" instead of sitting blank, so it reads as a drop target
 - 🖱️ Drag & drop cards between columns (HTML5 drag events) — drop a card on another card to place it just before that card and reorder within a column, or use the ◀ ▶ buttons on a card to move it to the neighbouring column without dragging
 - ✏️ Double-click any card to edit its title inline (Enter saves, Esc cancels)
+- ⧉ Duplicate card — one click copies a card (title, labels, due date) right below the original, for recurring tasks
 - ➕ Quick-add form, one-click delete (asks first — deleting a card cannot be undone)
 - 💾 Auto-save to `localStorage` — refresh-proof
 - 🌑 Clean dark UI (light theme one click away), responsive grid
