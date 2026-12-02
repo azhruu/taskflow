@@ -708,9 +708,11 @@ function render() {
         const status = dueStatus(t.due, new Date());
         const chip = document.createElement("button");
         chip.type = "button";
-        /* Cards already in Done stay neutral — the work is finished, not late. */
-        chip.className = "due" + (c.id === "done" ? " due-done" : status ? " due-" + status : "");
-        chip.textContent = "📅 " + formatDue(t.due) + (c.id !== "done" ? " · " + relativeDue(t.due, new Date()) : "");
+        /* Cards already in Done stay neutral — the work is finished, not late.
+           The done column may have been renamed, so this uses the same
+           doneColumnId() detection as the stats and search, not the id. */
+        chip.className = "due" + (c.id === doneId ? " due-done" : status ? " due-" + status : "");
+        chip.textContent = "📅 " + formatDue(t.due) + (c.id !== doneId ? " · " + relativeDue(t.due, new Date()) : "");
         chip.title = "Click to change the due date";
         chip.addEventListener("click", () => { openDueFor = t.id; render(); });
         el.appendChild(chip);
