@@ -8,9 +8,9 @@
 
 ## Features
 
-- 🌓 Dark/light theme toggle — switch the whole board between dark and light; your choice is remembered, otherwise it follows your OS setting
+- 🌓 Dark/light theme toggle — switch the whole board between dark and light; your choice is remembered, otherwise it follows your OS setting. Press **T** anywhere (except while typing) to flip the theme without the mouse
 - 🎲 Sample board — one click loads a small realistic board (labels, due dates, a card in each state) so first-time users can explore; an empty board loads straight away, a board with cards asks first since it replaces the board
-- ⌨️ Keyboard shortcut — press **N** anywhere (except while typing) to jump to the new-task box; Esc leaves it again. Press **/** anywhere to jump to the search box
+- ⌨️ Keyboard shortcut — press **N** anywhere (except while typing) to jump to the new-task box; Esc leaves it again. Press **/** anywhere to jump to the search box. Press **T** anywhere to switch the theme
 - 📊 Card counter stats header — live count of done vs total cards with a progress bar and overdue count, updated on every change
 - 🧹 Clear completed — one click empties the Done column (asks first, naming how many cards go); disabled while nothing is completed
 - 📦 Export/import — download the whole board as one JSON file, or import one back (invalid files are rejected, unknown labels and bad dates are dropped, import confirms before replacing the board)

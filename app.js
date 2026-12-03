@@ -40,7 +40,7 @@ function applyTheme() {
   const btn = $("themeBtn");
   btn.textContent = theme === "light" ? "🌙 Dark theme" : "☀️ Light theme";
   btn.setAttribute("aria-pressed", String(theme === "light"));
-  btn.title = theme === "light" ? "Switch to dark theme" : "Switch to light theme";
+  btn.title = (theme === "light" ? "Switch to dark theme" : "Switch to light theme") + " — press T";
 }
 function toggleTheme() {
   theme = theme === "light" ? "dark" : "light";
@@ -865,6 +865,17 @@ function searchShortcut(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
   return !isTypingTarget(event.target);
 }
+/*
+ * Same idea for the theme: press T anywhere except while typing to flip
+ * the board between dark and light, so switching themes never needs the
+ * mouse either. Ctrl/Cmd/Alt+T are left alone for the browser (reopen
+ * closed tab).
+ */
+function themeShortcut(event) {
+  if (!event || (event.key !== "t" && event.key !== "T")) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isTypingTarget(event.target);
+}
 document.addEventListener("keydown", (e) => {
   /*
    * Esc closes an open label menu or due-date editor. The label menu
@@ -887,6 +898,11 @@ document.addEventListener("keydown", (e) => {
     const search = $("search");
     search.scrollIntoView({ block: "nearest" });
     search.focus();
+    return;
+  }
+  if (themeShortcut(e)) {
+    e.preventDefault();
+    toggleTheme();
   }
 });
 $("taskTitle").addEventListener("keydown", (e) => {
