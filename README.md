@@ -20,7 +20,7 @@
 - 📅 Due dates — pick one in the add form or with the 📅 button on any card; overdue cards turn red, due-today amber (cards in Done stay neutral, even if the column has been renamed), and the chip shows a relative day count ("in 2 days", "tomorrow", "3 days overdue"); click the date to change or clear it, or use the one-click Today / Tomorrow / Next week buttons in the date editor
 - ⇅ Sort by due date — the ⇅ button in a column header sorts that column's cards by due date (earliest first, overdue at the top, undated cards last)
 - 🪧 Empty-column placeholder — a column with no cards says "No cards yet — drag one here" instead of sitting blank, so it reads as a drop target
-- 🖱️ Drag & drop cards between columns (HTML5 drag events) — drop a card on another card to place it just before that card and reorder within a column, or use the ◀ ▶ buttons on a card to move it to the neighbouring column without dragging
+- 🖱️ Drag & drop cards between columns (HTML5 drag events) — drop a card on another card to place it just before that card and reorder within a column, or use the ◀ ▶ buttons on a card to move it to the neighbouring column without dragging; the ✓ button marks a card done in one click (disabled while it is already in Done)
 - ✏️ Double-click any card to edit its title inline (Enter saves, Esc cancels)
 - ⧉ Duplicate card — one click copies a card (title, labels, due date) right below the original, for recurring tasks
 - ➕ Quick-add form, one-click delete (asks first — deleting a card cannot be undone)

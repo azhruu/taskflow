@@ -627,6 +627,23 @@ function render() {
       };
       const prevBtn = moveBtn(prevCol, "◀", "previous");
       const nextBtn = moveBtn(nextCol, "▶", "next");
+      /*
+       * Mark done: one click moves the card to the Done column — the most
+       * common move, so it shouldn't need a drag or two ◀ ▶ clicks. The
+       * Done column may have been renamed, so this uses the same
+       * doneColumnId() detection as the stats and search, not the id;
+       * disabled while the card is already there, or while there is no
+       * Done-like column at all.
+       */
+      const doneBtn = document.createElement("button");
+      doneBtn.type = "button";
+      doneBtn.className = "labelbtn"; doneBtn.textContent = "✓";
+      doneBtn.title = doneId
+        ? (c.id === doneId ? "Already in " + colName(doneId) : "Mark done — move to " + colName(doneId))
+        : "No done column";
+      doneBtn.setAttribute("aria-label", "Mark " + t.title + " done");
+      doneBtn.disabled = !doneId || c.id === doneId;
+      doneBtn.addEventListener("click", (e) => { e.stopPropagation(); if (doneId) moveTask(t.id, doneId); });
 
       const tagBtn = document.createElement("button");      tagBtn.type = "button";
       tagBtn.className = "labelbtn"; tagBtn.textContent = "🏷"; tagBtn.title = "Card labels";
@@ -659,7 +676,7 @@ function render() {
         const f = findTask(t.id);
         if (f) { board.tasks[f.col].splice(f.i, 1); save(); render(); }
       });
-      main.append(span, prevBtn, nextBtn, tagBtn, dueBtn, dupBtn, del);
+      main.append(span, prevBtn, nextBtn, doneBtn, tagBtn, dueBtn, dupBtn, del);
       el.appendChild(main);
 
       /* Due date: a chip (red when overdue, amber when due today), or a date picker. */
