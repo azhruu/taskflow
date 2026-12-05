@@ -13,7 +13,7 @@
 - ⌨️ Keyboard shortcut — press **N** anywhere (except while typing) to jump to the new-task box; Esc leaves it again. Press **/** anywhere to jump to the search box. Press **T** anywhere to switch the theme
 - 📊 Card counter stats header — live count of done vs total cards with a progress bar and overdue count, updated on every change
 - 🧹 Clear completed — one click empties the Done column (asks first, naming how many cards go); disabled while nothing is completed
-- 📦 Export/import — download the whole board as one JSON file, or import one back (invalid files are rejected, unknown labels and bad dates are dropped, import confirms before replacing the board)
+- 📦 Export/import — download the whole board as one JSON file, or import one back (invalid files are rejected, unknown labels and bad dates are dropped, cards missing an id or sharing one get fresh unique ids so delete/duplicate can't hit the wrong card, import confirms before replacing the board)
 - 🔎 Search/filter — live text search across card titles and label names, with a match count and Esc to clear; while filtering, each column header shows how many of its cards match ("X of Y"); click a label chip on any card to filter by that label; tick **Overdue only** to see just the cards past their due date (cards already in Done are finished, not late); a ✕ Clear button appears in the search row only while filtering, clearing the search and the Overdue only filter in one click
 - 🗂️ Custom columns — add, rename, and delete board columns (with live card counts)
 - 🏷️ Card labels — tag any card **bug** (red), **feature** (green) or **urgent** (amber) from the 🏷 button; labels persist with the board. Esc closes the open label menu or due-date editor, and clicking outside an open label menu closes it

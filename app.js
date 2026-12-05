@@ -201,7 +201,8 @@ function save() { localStorage.setItem(KEY, JSON.stringify(board)); }
  * backed up, moved to another browser, or shared.
  * { app, version, exportedAt, board } — validateBoardData also accepts a
  * bare board object, and normalises it (drops unknown labels, bad dates,
- * over-long titles) so a hand-edited file can't corrupt the board.
+ * over-long titles; missing or duplicate ids get fresh unique ones) so a
+ * hand-edited file can't corrupt the board.
  */
 function serializeBoard() {
   return JSON.stringify({ app: "taskflow", version: 1, exportedAt: new Date().toISOString(), board }, null, 2);
@@ -211,17 +212,32 @@ function validateBoardData(data) {
   if (!b || !Array.isArray(b.columns) || !b.tasks || typeof b.tasks !== "object") return null;
   const valid = b.columns.filter((c) => c && typeof c.id === "string" && typeof c.name === "string");
   if (!valid.length) return null;
+  /*
+   * Ids must be unique: findTask, delete, duplicate and move all act on
+   * the first card with a matching id, so two cards sharing one would
+   * make the wrong card move or vanish. A hand-edited file can repeat an
+   * id, and a card with no numeric id used to get the same Date.now()
+   * as every other id-less card imported in the same millisecond — so
+   * missing and duplicate ids alike get a fresh, unused one here.
+   */
+  const usedIds = new Set();
+  const freshId = () => { let id = Date.now(); while (usedIds.has(id)) id++; return id; };
   const tasks = {};
   for (const c of valid) {
     const list = Array.isArray(b.tasks[c.id]) ? b.tasks[c.id] : [];
     tasks[c.id] = list
       .filter((t) => t && typeof t.title === "string" && t.title.trim())
-      .map((t) => ({
-        id: typeof t.id === "number" ? t.id : Date.now(),
-        title: t.title.trim().slice(0, 80),
-        labels: Array.isArray(t.labels) ? t.labels.filter((l) => LABELS[l]) : [],
-        due: parseDue(t.due) ? t.due : null,
-      }));
+      .map((t) => {
+        let id = typeof t.id === "number" ? t.id : freshId();
+        if (usedIds.has(id)) id = freshId();
+        usedIds.add(id);
+        return {
+          id,
+          title: t.title.trim().slice(0, 80),
+          labels: Array.isArray(t.labels) ? t.labels.filter((l) => LABELS[l]) : [],
+          due: parseDue(t.due) ? t.due : null,
+        };
+      });
   }
   return { columns: valid.map((c) => ({ id: c.id, name: c.name.trim().slice(0, 30) })), tasks };
 }
