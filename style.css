@@ -82,6 +82,7 @@ form.addcol button{background:var(--bg2);border-color:var(--border);color:var(--
 .due-clear{background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:5px 9px;font-size:12px;font-weight:400;cursor:pointer}
 .due-clear:hover{color:#f85149;border-color:#f85149}
 form #taskDue{flex:0 1 160px;min-width:140px}
+.add-quick{display:flex;gap:6px;align-items:center;flex:0 0 auto}
 .card input.edit{flex:1;min-width:0;padding:4px 6px;font-size:14px}
 .card.editing{cursor:text}
 .col.dragover{border-color:var(--accent)}

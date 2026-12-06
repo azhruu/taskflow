@@ -829,8 +829,17 @@ function render() {
   }
 }
 
-$("addForm").addEventListener("submit", (e) => {
-  e.preventDefault();
+/*
+ * Quick-set due dates in the add form: Today / Tomorrow / Next week fill
+ * the date box in one click, like the quick-set buttons in a card's date
+ * editor — the common dates never need the calendar picker. The buttons
+ * are type="button", so they never submit the form.
+ */
+document.querySelectorAll(".add-quick button").forEach((b) => {
+  b.addEventListener("click", () => { $("taskDue").value = dueInDays(Number(b.dataset.days)); });
+});
+
+$("addForm").addEventListener("submit", (e) => {  e.preventDefault();
   const title = $("taskTitle").value.trim();
   if (!title) return;
   const col = $("taskCol").value;
