@@ -417,6 +417,23 @@ function addColumn(name) {
   save(); render();
 }
 
+/*
+ * Reorder columns: the ◀ ▶ buttons in a column header swap it with
+ * its neighbour, so a custom column added at the end can be moved into
+ * place without deleting and recreating it (and its cards). Cards stay
+ * with their column; only the column order changes, and the add-form
+ * picker follows it on the next render.
+ */
+function moveColumn(id, dir) {
+  const i = board.columns.findIndex((x) => x.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= board.columns.length) return;
+  const tmp = board.columns[i];
+  board.columns[i] = board.columns[j];
+  board.columns[j] = tmp;
+  save(); render();
+}
+
 function renameColumn(id, name) {
   const clean = name.trim().slice(0, 30);
   const c = board.columns.find((x) => x.id === id);
@@ -496,7 +513,8 @@ function render() {
   /* Clear-filter button: only shown while a filter is active. */
   $("clearFilterBtn").hidden = !filtering;
 
-  for (const c of board.columns) {
+  for (let colIdx = 0; colIdx < board.columns.length; colIdx++) {
+    const c = board.columns[colIdx];
     const section = document.createElement("section");
     section.className = "col";
     section.dataset.col = c.id;
@@ -538,6 +556,19 @@ function render() {
     count.title = filtering
       ? visibleInCol + " of " + totalInCol + " cards match the filter"
       : totalInCol + " card" + (totalInCol === 1 ? "" : "s");
+    /* Reorder: swap this column with its neighbour; disabled at the edges. */
+    const moveBtns = [-1, 1].map((dir) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "iconbtn";
+      b.textContent = dir < 0 ? "◀" : "▶";
+      const atEdge = colIdx + dir < 0 || colIdx + dir >= board.columns.length;
+      b.disabled = atEdge;
+      b.title = atEdge ? "Already at the edge" : "Move column " + (dir < 0 ? "left" : "right");
+      b.setAttribute("aria-label", "Move column " + c.name + " " + (dir < 0 ? "left" : "right"));
+      b.addEventListener("click", () => moveColumn(c.id, dir));
+      return b;
+    });
     const renameBtn = document.createElement("button");
     renameBtn.type = "button";
     renameBtn.className = "iconbtn";
@@ -562,7 +593,7 @@ function render() {
     delBtn.disabled = board.columns.length <= 1;
     delBtn.setAttribute("aria-label", "Delete column " + c.name);
     delBtn.addEventListener("click", () => deleteColumn(c.id));
-    actions.append(count, sortBtn, renameBtn, delBtn);
+    actions.append(count, ...moveBtns, sortBtn, renameBtn, delBtn);
     h2.append(title, actions);
 
     const wrap = document.createElement("div");
