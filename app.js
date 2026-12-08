@@ -23,6 +23,7 @@ let overdueOnly = false; // show only cards past their due date (not in Done)
  * the CSS variables and the whole board flips.
  */
 const THEME_KEY = "taskflow-theme-v1";
+const COLUMN_KEY = "taskflow-column-v1"; // add-form column choice, remembered across visits
 const THEMES = ["dark", "light"];
 let theme = loadTheme();
 function loadTheme() {
@@ -469,6 +470,25 @@ function clearDoneCards() {
   save(); render();
 }
 
+/*
+ * Add-form column picker: the chosen column is remembered across
+ * renders and visits, so adding several cards to (say) In Progress
+ * never means re-picking it after every render reset the picker to
+ * the first column. A remembered column that no longer exists (it
+ * was deleted, or an imported board replaced the columns) falls
+ * back to the first column.
+ */
+function columnPickerValue(saved, columns) {
+  const found = columns.find((c) => c.id === saved);
+  return found ? found.id : (columns.length ? columns[0].id : "");
+}
+function savedColumnChoice() {
+  try { return localStorage.getItem(COLUMN_KEY); } catch { return null; }
+}
+function rememberColumnChoice(id) {
+  try { localStorage.setItem(COLUMN_KEY, id); } catch { /* private mode */ }
+}
+
 function render() {
   renderStats();
 
@@ -481,7 +501,8 @@ function render() {
     ? "Delete " + doneCount + " completed card" + (doneCount === 1 ? "" : "s")
     : "No completed cards to clear";
 
-  /* Rebuild the column picker from the current columns. */
+  /* Rebuild the column picker from the current columns, keeping the
+     remembered choice instead of resetting to the first column. */
   const picker = $("taskCol");
   picker.innerHTML = "";
   for (const c of board.columns) {
@@ -490,6 +511,7 @@ function render() {
     opt.textContent = c.name;
     picker.appendChild(opt);
   }
+  picker.value = columnPickerValue(savedColumnChoice(), board.columns);
 
   const main = $("board");
   main.innerHTML = "";
@@ -870,12 +892,14 @@ document.querySelectorAll(".add-quick button").forEach((b) => {
   b.addEventListener("click", () => { $("taskDue").value = dueInDays(Number(b.dataset.days)); });
 });
 
+$("taskCol").addEventListener("change", () => rememberColumnChoice($("taskCol").value));
 $("addForm").addEventListener("submit", (e) => {  e.preventDefault();
   const title = $("taskTitle").value.trim();
   if (!title) return;
   const col = $("taskCol").value;
   if (!board.tasks[col]) return;
   const due = $("taskDue").value;
+  rememberColumnChoice(col);
   board.tasks[col].push({ id: Date.now(), title, labels: [], due: parseDue(due) ? due : null });
   save(); render();
   $("taskTitle").value = "";
