@@ -973,6 +973,16 @@ function themeShortcut(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
   return !isTypingTarget(event.target);
 }
+/*
+ * Same idea for the overdue filter: press O anywhere except while typing
+ * to toggle Overdue only, so checking the late cards never needs the
+ * mouse either. Ctrl/Cmd/Alt+O are left alone for the browser.
+ */
+function overdueShortcut(event) {
+  if (!event || (event.key !== "o" && event.key !== "O")) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isTypingTarget(event.target);
+}
 document.addEventListener("keydown", (e) => {
   /*
    * Esc closes an open label menu or due-date editor. The label menu
@@ -1000,6 +1010,13 @@ document.addEventListener("keydown", (e) => {
   if (themeShortcut(e)) {
     e.preventDefault();
     toggleTheme();
+    return;
+  }
+  if (overdueShortcut(e)) {
+    e.preventDefault();
+    overdueOnly = !overdueOnly;
+    $("overdueOnly").checked = overdueOnly;
+    render();
   }
 });
 $("taskTitle").addEventListener("keydown", (e) => {
