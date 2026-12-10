@@ -409,6 +409,22 @@ function sortColumnByDue(colId) {
   save(); render();
 }
 
+/*
+ * Sort by title: A-Z, case-insensitive, with numbers compared as
+ * numbers ("Task 2" before "Task 10") — the alphabetical counterpart
+ * of the due-date sort, for columns that are really a list to scan.
+ * Array.sort is stable, so equal titles keep their previous order.
+ */
+function compareTitles(a, b) {
+  return String(a || "").localeCompare(String(b || ""), undefined, { sensitivity: "base", numeric: true });
+}
+function sortColumnByTitle(colId) {
+  const list = board.tasks[colId];
+  if (!list || list.length < 2) return;
+  list.sort((a, b) => compareTitles(a.title, b.title));
+  save(); render();
+}
+
 function addColumn(name) {
   const clean = name.trim().slice(0, 30);
   if (!clean) return;
@@ -607,6 +623,15 @@ function render() {
     sortBtn.setAttribute("aria-label", "Sort " + c.name + " cards by due date");
     sortBtn.disabled = totalInCol < 2;
     sortBtn.addEventListener("click", () => sortColumnByDue(c.id));
+    /* Sort by title: A-Z next to the due-date sort. */
+    const sortTitleBtn = document.createElement("button");
+    sortTitleBtn.type = "button";
+    sortTitleBtn.className = "iconbtn";
+    sortTitleBtn.textContent = "A–Z";
+    sortTitleBtn.title = totalInCol < 2 ? "Nothing to sort" : "Sort cards by title (A–Z)";
+    sortTitleBtn.setAttribute("aria-label", "Sort " + c.name + " cards by title");
+    sortTitleBtn.disabled = totalInCol < 2;
+    sortTitleBtn.addEventListener("click", () => sortColumnByTitle(c.id));
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "iconbtn danger";
@@ -615,7 +640,7 @@ function render() {
     delBtn.disabled = board.columns.length <= 1;
     delBtn.setAttribute("aria-label", "Delete column " + c.name);
     delBtn.addEventListener("click", () => deleteColumn(c.id));
-    actions.append(count, ...moveBtns, sortBtn, renameBtn, delBtn);
+    actions.append(count, ...moveBtns, sortBtn, sortTitleBtn, renameBtn, delBtn);
     h2.append(title, actions);
 
     const wrap = document.createElement("div");
