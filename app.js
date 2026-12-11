@@ -451,6 +451,40 @@ function moveColumn(id, dir) {
   save(); render();
 }
 
+/*
+ * Duplicate a column: copy it (and every card in it) right after the
+ * original, named "<name> copy", so a stage that repeats — a second
+ * Review pass, next week's To Do — never has to be rebuilt card by
+ * card. The copy and its cards get fresh unique ids, so move/delete/
+ * duplicate on a copied card can never hit the original.
+ */
+function duplicateColumn(id) {
+  const i = board.columns.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  let newColId = "c" + Date.now().toString(36);
+  while (board.columns.some((c) => c.id === newColId)) newColId += "x";
+  const usedIds = new Set();
+  let nextId = Date.now();
+  const freshCardId = () => {
+    while (usedIds.has(nextId) || findTask(nextId)) nextId++;
+    usedIds.add(nextId);
+    return nextId++;
+  };
+  const name = board.columns[i].name.slice(0, 25).trimEnd() + " copy";
+  /* Build the copies before inserting the column: freshCardId() walks
+     every column's task list via findTask(), which expects a list to
+     exist for each column already on the board. */
+  const copies = board.tasks[id].map((t) => ({
+    id: freshCardId(),
+    title: t.title,
+    labels: Array.isArray(t.labels) ? t.labels.slice() : [],
+    due: t.due || null,
+  }));
+  board.columns.splice(i + 1, 0, { id: newColId, name });
+  board.tasks[newColId] = copies;
+  save(); render();
+}
+
 function renameColumn(id, name) {
   const clean = name.trim().slice(0, 30);
   const c = board.columns.find((x) => x.id === id);
@@ -632,6 +666,14 @@ function render() {
     sortTitleBtn.setAttribute("aria-label", "Sort " + c.name + " cards by title");
     sortTitleBtn.disabled = totalInCol < 2;
     sortTitleBtn.addEventListener("click", () => sortColumnByTitle(c.id));
+    /* Duplicate: copy this column and its cards right after it. */
+    const dupColBtn = document.createElement("button");
+    dupColBtn.type = "button";
+    dupColBtn.className = "iconbtn";
+    dupColBtn.textContent = "⧉";
+    dupColBtn.title = "Duplicate column (with its cards)";
+    dupColBtn.setAttribute("aria-label", "Duplicate column " + c.name);
+    dupColBtn.addEventListener("click", () => duplicateColumn(c.id));
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "iconbtn danger";
@@ -640,7 +682,7 @@ function render() {
     delBtn.disabled = board.columns.length <= 1;
     delBtn.setAttribute("aria-label", "Delete column " + c.name);
     delBtn.addEventListener("click", () => deleteColumn(c.id));
-    actions.append(count, ...moveBtns, sortBtn, sortTitleBtn, renameBtn, delBtn);
+    actions.append(count, ...moveBtns, sortBtn, sortTitleBtn, dupColBtn, renameBtn, delBtn);
     h2.append(title, actions);
 
     const wrap = document.createElement("div");
