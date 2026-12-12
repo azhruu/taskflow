@@ -979,10 +979,10 @@ $("addColForm").addEventListener("submit", (e) => {
   $("colName").value = "";
 });
 
-/* Live search: filter as you type; Escape clears the filter. */
+/* Live search: filter as you type; Escape clears both filters. */
 $("search").addEventListener("input", () => { searchQuery = $("search").value; render(); });
 $("search").addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { searchQuery = ""; $("search").value = ""; render(); }
+  if (e.key === "Escape") clearFilters();
 });
 
 /* Overdue-only filter: show just the cards past their due date. */
@@ -991,8 +991,8 @@ $("overdueOnly").addEventListener("change", () => { overdueOnly = $("overdueOnly
 /*
  * Clear filters: one click empties the search box and unticks Overdue
  * only — the label-chip filter fills the search box, so it clears too.
- * Esc in the search box already cleared the text; this also resets the
- * checkbox, which had no reset of its own.
+ * Esc in the search box does the same, so the keyboard reset matches
+ * the ✕ Clear button instead of leaving Overdue only ticked.
  */
 function clearFilters() {
   searchQuery = "";
