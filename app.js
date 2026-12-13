@@ -113,7 +113,9 @@ function dueInDays(days) { return sampleDue(days, new Date()); }
  * Stats header: how much of the board is done, as a progress bar.
  * The "done" column is the column with id "done", or — for boards whose
  * columns were renamed — one named done / complete / completed / finished.
- * Overdue counts cards outside the done column whose due date has passed.
+ * Overdue counts cards outside the done column whose due date has passed;
+ * dueToday counts the same cards due today, so the header says what needs
+ * attention now, not only what is already late.
  */
 const DONE_COLUMN_NAMES = ["done", "complete", "completed", "finished"];
 function doneColumnId(b) {
@@ -123,15 +125,16 @@ function doneColumnId(b) {
   return byName ? byName.id : null;
 }
 function computeStats(b, now) {
-  let total = 0, done = 0, overdue = 0;
+  let total = 0, done = 0, overdue = 0, dueToday = 0;
   const doneId = doneColumnId(b);
   for (const c of b.columns)
     for (const t of b.tasks[c.id] || []) {
       total++;
       if (c.id === doneId) done++;
       else if (dueStatus(t.due, now) === "overdue") overdue++;
+      else if (dueStatus(t.due, now) === "today") dueToday++;
     }
-  return { total, done, active: total - done, overdue, pct: total ? Math.round((done / total) * 100) : 0 };
+  return { total, done, active: total - done, overdue, dueToday, pct: total ? Math.round((done / total) * 100) : 0 };
 }
 function renderStats() {
   const s = computeStats(board, new Date());
@@ -139,7 +142,9 @@ function renderStats() {
     ? s.done + " of " + s.total + " done · " + s.pct + "%"
     : "No cards yet — add your first task";
   $("statsDetail").textContent = s.total
-    ? s.active + " active" + (s.overdue ? " · " + s.overdue + " overdue" : "")
+    ? s.active + " active"
+      + (s.dueToday ? " · " + s.dueToday + " due today" : "")
+      + (s.overdue ? " · " + s.overdue + " overdue" : "")
     : "";
   $("statsBar").style.width = s.pct + "%";
   $("statsBarWrap").setAttribute("aria-valuenow", String(s.pct));
