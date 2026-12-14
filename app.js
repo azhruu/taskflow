@@ -396,6 +396,26 @@ function adjacentColumn(colId, dir) {
 }
 
 /*
+ * Reorder within a column without dragging: swap the card with its
+ * neighbour above (dir -1) or below (dir +1). Dragging a card onto
+ * another card already reorders, but that needs a mouse drag — touch
+ * and keyboard users had no way to change a card's position in its
+ * column, even though the ◀ ▶ buttons already move it between columns.
+ * A no-op at the column's ends, where the buttons are disabled anyway.
+ */
+function moveTaskWithin(id, dir) {
+  const f = findTask(id);
+  if (!f) return;
+  const list = board.tasks[f.col];
+  const j = f.i + dir;
+  if (j < 0 || j >= list.length) return;
+  const tmp = list[f.i];
+  list[f.i] = list[j];
+  list[j] = tmp;
+  save(); render();
+}
+
+/*
  * Sort by due date: cards with a date come first, earliest first
  * (overdue at the top, where they need attention); cards with no date
  * keep their relative order at the bottom. Array.sort is stable, so
@@ -768,6 +788,23 @@ function render() {
       };
       const prevBtn = moveBtn(prevCol, "◀", "previous");
       const nextBtn = moveBtn(nextCol, "▶", "next");
+      /* Reorder buttons: swap with the card above/below in this column,
+         the drag-free counterpart of dropping a card onto another card. */
+      const posInCol = board.tasks[c.id].indexOf(t);
+      const reorderBtn = (dir, glyph, label) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "labelbtn"; b.textContent = glyph;
+        const atEnd = dir < 0 ? posInCol <= 0 : posInCol >= board.tasks[c.id].length - 1;
+        b.title = atEnd ? "Already at the " + (dir < 0 ? "top" : "bottom") + " of " + c.name
+                        : "Move " + label + " in " + c.name;
+        b.setAttribute("aria-label", "Move " + t.title + " " + label + " in " + c.name);
+        b.disabled = atEnd;
+        b.addEventListener("click", (e) => { e.stopPropagation(); moveTaskWithin(t.id, dir); });
+        return b;
+      };
+      const upBtn = reorderBtn(-1, "▲", "up");
+      const downBtn = reorderBtn(1, "▼", "down");
       /*
        * Mark done: one click moves the card to the Done column — the most
        * common move, so it shouldn't need a drag or two ◀ ▶ clicks. The
@@ -817,7 +854,7 @@ function render() {
         const f = findTask(t.id);
         if (f) { board.tasks[f.col].splice(f.i, 1); save(); render(); }
       });
-      main.append(span, prevBtn, nextBtn, doneBtn, tagBtn, dueBtn, dupBtn, del);
+      main.append(span, prevBtn, nextBtn, upBtn, downBtn, doneBtn, tagBtn, dueBtn, dupBtn, del);
       el.appendChild(main);
 
       /* Due date: a chip (red when overdue, amber when due today), or a date picker. */
