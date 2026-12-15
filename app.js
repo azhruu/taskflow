@@ -1101,6 +1101,17 @@ function overdueShortcut(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
   return !isTypingTarget(event.target);
 }
+/*
+ * Same idea for clearing the filters: press C anywhere except while
+ * typing to clear the search text and Overdue only in one go, like the
+ * ✕ Clear button, so resetting the board never needs the mouse either.
+ * Ctrl/Cmd/Alt+C are left alone for the browser (copy).
+ */
+function clearShortcut(event) {
+  if (!event || (event.key !== "c" && event.key !== "C")) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isTypingTarget(event.target);
+}
 document.addEventListener("keydown", (e) => {
   /*
    * Esc closes an open label menu or due-date editor. The label menu
@@ -1135,6 +1146,12 @@ document.addEventListener("keydown", (e) => {
     overdueOnly = !overdueOnly;
     $("overdueOnly").checked = overdueOnly;
     render();
+    return;
+  }
+  /* Only while filtering, so C stays free the rest of the time. */
+  if (clearShortcut(e) && (searchQuery || overdueOnly)) {
+    e.preventDefault();
+    clearFilters();
   }
 });
 $("taskTitle").addEventListener("keydown", (e) => {
