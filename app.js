@@ -114,8 +114,10 @@ function dueInDays(days) { return sampleDue(days, new Date()); }
  * The "done" column is the column with id "done", or — for boards whose
  * columns were renamed — one named done / complete / completed / finished.
  * Overdue counts cards outside the done column whose due date has passed;
- * dueToday counts the same cards due today, so the header says what needs
- * attention now, not only what is already late.
+ * dueToday counts the same cards due today, and dueSoon counts those due
+ * in the next seven days (tomorrow through a week out), so the header
+ * says what needs attention now and what is coming up, not only what is
+ * already late.
  */
 const DONE_COLUMN_NAMES = ["done", "complete", "completed", "finished"];
 function doneColumnId(b) {
@@ -125,16 +127,22 @@ function doneColumnId(b) {
   return byName ? byName.id : null;
 }
 function computeStats(b, now) {
-  let total = 0, done = 0, overdue = 0, dueToday = 0;
+  let total = 0, done = 0, overdue = 0, dueToday = 0, dueSoon = 0;
   const doneId = doneColumnId(b);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   for (const c of b.columns)
     for (const t of b.tasks[c.id] || []) {
       total++;
-      if (c.id === doneId) done++;
-      else if (dueStatus(t.due, now) === "overdue") overdue++;
-      else if (dueStatus(t.due, now) === "today") dueToday++;
+      if (c.id === doneId) { done++; continue; }
+      const status = dueStatus(t.due, now);
+      if (status === "overdue") overdue++;
+      else if (status === "today") dueToday++;
+      else if (status === "future") {
+        const days = Math.round((parseDue(t.due).getTime() - today.getTime()) / 86400000);
+        if (days <= 7) dueSoon++;
+      }
     }
-  return { total, done, active: total - done, overdue, dueToday, pct: total ? Math.round((done / total) * 100) : 0 };
+  return { total, done, active: total - done, overdue, dueToday, dueSoon, pct: total ? Math.round((done / total) * 100) : 0 };
 }
 function renderStats() {
   const s = computeStats(board, new Date());
@@ -144,6 +152,7 @@ function renderStats() {
   $("statsDetail").textContent = s.total
     ? s.active + " active"
       + (s.dueToday ? " · " + s.dueToday + " due today" : "")
+      + (s.dueSoon ? " · " + s.dueSoon + " due this week" : "")
       + (s.overdue ? " · " + s.overdue + " overdue" : "")
     : "";
   $("statsBar").style.width = s.pct + "%";
