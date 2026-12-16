@@ -1006,9 +1006,23 @@ function render() {
  * editor — the common dates never need the calendar picker. The buttons
  * are type="button", so they never submit the form.
  */
-document.querySelectorAll(".add-quick button").forEach((b) => {
-  b.addEventListener("click", () => { $("taskDue").value = dueInDays(Number(b.dataset.days)); });
+function syncAddDueClear() {
+  $("clearAddDueBtn").disabled = !$("taskDue").value;
+}
+document.querySelectorAll(".add-quick button[data-days]").forEach((b) => {
+  b.addEventListener("click", () => { $("taskDue").value = dueInDays(Number(b.dataset.days)); syncAddDueClear(); });
 });
+/*
+ * Clear the add form's due date: the quick-set buttons and the calendar
+ * picker could set a date, but nothing removed it short of clearing the
+ * date box by hand — so a task meant to have no date could be added with
+ * one. The button stays disabled while the box is empty, and follows
+ * dates picked in the calendar too.
+ */
+$("clearAddDueBtn").addEventListener("click", () => { $("taskDue").value = ""; syncAddDueClear(); });
+$("taskDue").addEventListener("change", syncAddDueClear);
+$("taskDue").addEventListener("input", syncAddDueClear);
+syncAddDueClear();
 
 $("taskCol").addEventListener("change", () => rememberColumnChoice($("taskCol").value));
 $("addForm").addEventListener("submit", (e) => {  e.preventDefault();
@@ -1022,6 +1036,7 @@ $("addForm").addEventListener("submit", (e) => {  e.preventDefault();
   save(); render();
   $("taskTitle").value = "";
   $("taskDue").value = "";
+  syncAddDueClear();
 });
 
 $("addColForm").addEventListener("submit", (e) => {
