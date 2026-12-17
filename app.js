@@ -1122,6 +1122,17 @@ function overdueShortcut(event) {
  * ✕ Clear button, so resetting the board never needs the mouse either.
  * Ctrl/Cmd/Alt+C are left alone for the browser (copy).
  */
+/*
+ * Same idea for adding a column: press A anywhere except while typing
+ * to jump to the new-column box, so shaping the board never needs the
+ * mouse either. Ctrl/Cmd/Alt+A are left alone for the browser
+ * (select all).
+ */
+function addColumnShortcut(event) {
+  if (!event || (event.key !== "a" && event.key !== "A")) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isTypingTarget(event.target);
+}
 function clearShortcut(event) {
   if (!event || (event.key !== "c" && event.key !== "C")) return false;
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
@@ -1163,6 +1174,13 @@ document.addEventListener("keydown", (e) => {
     render();
     return;
   }
+  if (addColumnShortcut(e)) {
+    e.preventDefault();
+    const colName = $("colName");
+    colName.scrollIntoView({ block: "nearest" });
+    colName.focus();
+    return;
+  }
   /* Only while filtering, so C stays free the rest of the time. */
   if (clearShortcut(e) && (searchQuery || overdueOnly)) {
     e.preventDefault();
@@ -1171,6 +1189,9 @@ document.addEventListener("keydown", (e) => {
 });
 $("taskTitle").addEventListener("keydown", (e) => {
   if (e.key === "Escape") $("taskTitle").blur();
+});
+$("colName").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("colName").blur();
 });
 
 /*
