@@ -1138,6 +1138,16 @@ function clearShortcut(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
   return !isTypingTarget(event.target);
 }
+/*
+ * Same idea for exporting: press E anywhere except while typing to
+ * download the board as JSON, so backing it up never needs the mouse
+ * either. Ctrl/Cmd/Alt+E are left alone for the browser.
+ */
+function exportShortcut(event) {
+  if (!event || (event.key !== "e" && event.key !== "E")) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isTypingTarget(event.target);
+}
 document.addEventListener("keydown", (e) => {
   /*
    * Esc closes an open label menu or due-date editor. The label menu
@@ -1185,6 +1195,11 @@ document.addEventListener("keydown", (e) => {
   if (clearShortcut(e) && (searchQuery || overdueOnly)) {
     e.preventDefault();
     clearFilters();
+    return;
+  }
+  if (exportShortcut(e)) {
+    e.preventDefault();
+    exportBoard();
   }
 });
 $("taskTitle").addEventListener("keydown", (e) => {
