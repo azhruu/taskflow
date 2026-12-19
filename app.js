@@ -1148,6 +1148,17 @@ function exportShortcut(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
   return !isTypingTarget(event.target);
 }
+/*
+ * Same idea for importing: press I anywhere except while typing to
+ * open the board file picker, so restoring a backup never needs the
+ * mouse either — the pair to E for export. Ctrl/Cmd/Alt+I are left
+ * alone for the browser.
+ */
+function importShortcut(event) {
+  if (!event || (event.key !== "i" && event.key !== "I")) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isTypingTarget(event.target);
+}
 document.addEventListener("keydown", (e) => {
   /*
    * Esc closes an open label menu or due-date editor. The label menu
@@ -1200,6 +1211,11 @@ document.addEventListener("keydown", (e) => {
   if (exportShortcut(e)) {
     e.preventDefault();
     exportBoard();
+    return;
+  }
+  if (importShortcut(e)) {
+    e.preventDefault();
+    $("importFile").click();
   }
 });
 $("taskTitle").addEventListener("keydown", (e) => {
