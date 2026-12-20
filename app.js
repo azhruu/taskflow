@@ -582,7 +582,7 @@ function render() {
   const clearBtn = $("clearDoneBtn");
   clearBtn.disabled = !doneCount;
   clearBtn.title = doneCount
-    ? "Delete " + doneCount + " completed card" + (doneCount === 1 ? "" : "s")
+    ? "Delete " + doneCount + " completed card" + (doneCount === 1 ? "" : "s") + " — press D"
     : "No completed cards to clear";
 
   /* Rebuild the column picker from the current columns, keeping the
@@ -1159,6 +1159,18 @@ function importShortcut(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
   return !isTypingTarget(event.target);
 }
+/*
+ * Same idea for clearing completed cards: press D anywhere except
+ * while typing to empty the Done column, like the Clear completed
+ * button, so tidying finished work never needs the mouse either.
+ * Ctrl/Cmd/Alt+D are left alone for the browser (bookmark), and the
+ * confirm in clearDoneCards still guards the deletion.
+ */
+function clearDoneShortcut(event) {
+  if (!event || (event.key !== "d" && event.key !== "D")) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isTypingTarget(event.target);
+}
 document.addEventListener("keydown", (e) => {
   /*
    * Esc closes an open label menu or due-date editor. The label menu
@@ -1216,6 +1228,13 @@ document.addEventListener("keydown", (e) => {
   if (importShortcut(e)) {
     e.preventDefault();
     $("importFile").click();
+    return;
+  }
+  /* Only while Done holds cards, so D stays free the rest of the time. */
+  const doneId = doneColumnId(board);
+  if (clearDoneShortcut(e) && doneId && board.tasks[doneId].length) {
+    e.preventDefault();
+    clearDoneCards();
   }
 });
 $("taskTitle").addEventListener("keydown", (e) => {
