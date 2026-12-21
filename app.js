@@ -1171,6 +1171,19 @@ function clearDoneShortcut(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
   return !isTypingTarget(event.target);
 }
+/*
+ * Same idea for the sample board: press S anywhere except while typing
+ * to load it, like the Load sample board button — the last toolbar
+ * button without a shortcut — so exploring the board never needs the
+ * mouse either. Ctrl/Cmd/Alt+S are left alone for the browser (save
+ * page), and the confirm in loadSampleBoard still guards replacing a
+ * board that already holds cards.
+ */
+function sampleShortcut(event) {
+  if (!event || (event.key !== "s" && event.key !== "S")) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isTypingTarget(event.target);
+}
 document.addEventListener("keydown", (e) => {
   /*
    * Esc closes an open label menu or due-date editor. The label menu
@@ -1235,6 +1248,11 @@ document.addEventListener("keydown", (e) => {
   if (clearDoneShortcut(e) && doneId && board.tasks[doneId].length) {
     e.preventDefault();
     clearDoneCards();
+    return;
+  }
+  if (sampleShortcut(e)) {
+    e.preventDefault();
+    loadSampleBoard();
   }
 });
 $("taskTitle").addEventListener("keydown", (e) => {
