@@ -216,8 +216,8 @@ function save() { localStorage.setItem(KEY, JSON.stringify(board)); }
  * backed up, moved to another browser, or shared.
  * { app, version, exportedAt, board } — validateBoardData also accepts a
  * bare board object, and normalises it (drops unknown labels, bad dates,
- * over-long titles; missing or duplicate ids get fresh unique ones) so a
- * hand-edited file can't corrupt the board.
+ * over-long titles; missing or duplicate card ids and duplicate column
+ * ids get fresh unique ones) so a hand-edited file can't corrupt the board.
  */
 function serializeBoard() {
   return JSON.stringify({ app: "taskflow", version: 1, exportedAt: new Date().toISOString(), board }, null, 2);
@@ -237,10 +237,29 @@ function validateBoardData(data) {
    */
   const usedIds = new Set();
   const freshId = () => { let id = Date.now(); while (usedIds.has(id)) id++; return id; };
+  /*
+   * Column ids must be unique too: tasks are keyed by column id, so two
+   * columns sharing one would render the same card list twice, and
+   * rename/delete/move on either would hit the first. The first column
+   * keeps the id and its cards; a later duplicate gets a fresh unused
+   * id and starts empty (the file holds only one card list for the
+   * shared id, so there is nothing separate to give it).
+   */
+  const usedColIds = new Set();
+  const columns = [];
   const tasks = {};
   for (const c of valid) {
-    const list = Array.isArray(b.tasks[c.id]) ? b.tasks[c.id] : [];
-    tasks[c.id] = list
+    let colId = c.id;
+    const duplicate = usedColIds.has(colId);
+    if (duplicate) {
+      let n = 2;
+      while (usedColIds.has(colId + "-" + n)) n++;
+      colId = colId + "-" + n;
+    }
+    usedColIds.add(colId);
+    columns.push({ id: colId, name: c.name.trim().slice(0, 30) });
+    const list = !duplicate && Array.isArray(b.tasks[c.id]) ? b.tasks[c.id] : [];
+    tasks[colId] = list
       .filter((t) => t && typeof t.title === "string" && t.title.trim())
       .map((t) => {
         let id = typeof t.id === "number" ? t.id : freshId();
@@ -254,7 +273,7 @@ function validateBoardData(data) {
         };
       });
   }
-  return { columns: valid.map((c) => ({ id: c.id, name: c.name.trim().slice(0, 30) })), tasks };
+  return { columns, tasks };
 }
 function exportBoard() {
   const blob = new Blob([serializeBoard()], { type: "application/json" });
