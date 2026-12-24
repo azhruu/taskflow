@@ -191,18 +191,23 @@ function matchesSearch(task, query, colId) {
 function load() {
   try {
     const b = JSON.parse(localStorage.getItem(KEY));
+    /*
+     * Run the saved board through the same normalisation as an import:
+     * a save written by an older version (or edited by hand) can hold
+     * duplicate card or column ids, unknown labels or bad dates, and
+     * trusting it as-is would render the same card list twice or make
+     * delete/move hit the first card sharing an id — the exact faults
+     * import already repairs, now repaired on load too.
+     */
     if (b && Array.isArray(b.columns) && b.tasks && typeof b.tasks === "object") {
-      const valid = b.columns.filter((c) => c && typeof c.id === "string" && typeof c.name === "string");
-      if (valid.length) {
-        const tasks = {};
-        for (const c of valid) tasks[c.id] = Array.isArray(b.tasks[c.id]) ? b.tasks[c.id] : [];
-        return { columns: valid, tasks };
-      }
+      const next = validateBoardData(b);
+      if (next) return next;
     }
     if (b && ["todo", "doing", "done"].every((c) => Array.isArray(b[c]))) {
       const tasks = {};
       for (const c of DEFAULT_COLUMNS) tasks[c.id] = b[c.id];
-      return { columns: DEFAULT_COLUMNS.map((c) => ({ ...c })), tasks };
+      const next = validateBoardData({ columns: DEFAULT_COLUMNS, tasks });
+      if (next) return next;
     }
   } catch { /* fall through */ }
   const tasks = {};

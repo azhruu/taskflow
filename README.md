@@ -24,7 +24,7 @@
 - ✏️ Double-click any card to edit its title inline (Enter saves, Esc cancels)
 - ⧉ Duplicate card — one click copies a card (title, labels, due date) right below the original, for recurring tasks
 - ➕ Quick-add form that remembers its column choice across renders and visits (falling back to the first column if that column is gone), one-click delete (asks first — deleting a card cannot be undone)
-- 💾 Auto-save to `localStorage` — refresh-proof
+- 💾 Auto-save to `localStorage` — refresh-proof; the saved board goes through the same normalisation as an import on load, so a save with duplicate card/column ids, unknown labels or bad dates is repaired instead of trusted as-is
 - 🌑 Clean dark UI (light theme one click away), responsive grid
 
 ## Run it
