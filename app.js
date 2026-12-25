@@ -262,7 +262,12 @@ function validateBoardData(data) {
       colId = colId + "-" + n;
     }
     usedColIds.add(colId);
-    columns.push({ id: colId, name: c.name.trim().slice(0, 30) });
+    /* A blank or whitespace-only name (add/rename both refuse one, but
+       a hand-edited import or save can carry it) would render an empty
+       column header and a blank entry in the add-form picker, with no
+       visible target to double-click and rename — fall back to a name
+       instead of dropping the column and its cards. */
+    columns.push({ id: colId, name: c.name.trim().slice(0, 30) || "Untitled column" });
     const list = !duplicate && Array.isArray(b.tasks[c.id]) ? b.tasks[c.id] : [];
     tasks[colId] = list
       .filter((t) => t && typeof t.title === "string" && t.title.trim())
