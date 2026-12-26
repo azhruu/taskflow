@@ -60,7 +60,7 @@ let board = load();
 /* Tasks gained a `labels` array (subset of LABELS keys); older saves lack it. */
 for (const c of board.columns)
   for (const t of board.tasks[c.id]) {
-    t.labels = Array.isArray(t.labels) ? t.labels.filter((l) => LABELS[l]) : [];
+    t.labels = Array.isArray(t.labels) ? [...new Set(t.labels.filter((l) => LABELS[l]))] : [];
     /* Tasks also gained a `due` date ("YYYY-MM-DD" or null); older saves lack it. */
     t.due = parseDue(t.due) ? t.due : null;
   }
@@ -220,7 +220,7 @@ function save() { localStorage.setItem(KEY, JSON.stringify(board)); }
  * Export/import: the whole board travels as one JSON file so it can be
  * backed up, moved to another browser, or shared.
  * { app, version, exportedAt, board } — validateBoardData also accepts a
- * bare board object, and normalises it (drops unknown labels, bad dates,
+ * bare board object, and normalises it (drops unknown or repeated labels, bad dates,
  * over-long titles; missing or duplicate card ids and duplicate column
  * ids get fresh unique ones) so a hand-edited file can't corrupt the board.
  */
@@ -278,7 +278,11 @@ function validateBoardData(data) {
         return {
           id,
           title: t.title.trim().slice(0, 80),
-          labels: Array.isArray(t.labels) ? t.labels.filter((l) => LABELS[l]) : [],
+          /* Collapse repeats too: a hand-edited import or save can list
+             a label twice, which rendered two identical chips, and
+             toggling it off in the label menu removed only one copy,
+             leaving the label still ticked. */
+          labels: Array.isArray(t.labels) ? [...new Set(t.labels.filter((l) => LABELS[l]))] : [],
           due: parseDue(t.due) ? t.due : null,
         };
       });
