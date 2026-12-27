@@ -221,8 +221,8 @@ function save() { localStorage.setItem(KEY, JSON.stringify(board)); }
  * backed up, moved to another browser, or shared.
  * { app, version, exportedAt, board } — validateBoardData also accepts a
  * bare board object, and normalises it (drops unknown or repeated labels, bad dates,
- * over-long titles; missing or duplicate card ids and duplicate column
- * ids get fresh unique ones) so a hand-edited file can't corrupt the board.
+ * over-long titles; missing or duplicate card ids and duplicate, blank
+ * or "__proto__" column ids get fresh unique ones) so a hand-edited file can't corrupt the board.
  */
 function serializeBoard() {
   return JSON.stringify({ app: "taskflow", version: 1, exportedAt: new Date().toISOString(), board }, null, 2);
@@ -256,10 +256,19 @@ function validateBoardData(data) {
   for (const c of valid) {
     let colId = c.id;
     const duplicate = usedColIds.has(colId);
-    if (duplicate) {
+    /*
+     * A blank id, or "__proto__", cannot key the tasks object either:
+     * tasks["__proto__"] = [...] sets the object's prototype instead of
+     * storing the list, so the column's cards rendered once and then
+     * vanished from the next save (JSON.stringify drops them). Such a
+     * column gets a fresh id like a duplicate — but keeps its cards,
+     * since the file does hold a separate list for it.
+     */
+    if (duplicate || !colId.trim() || colId === "__proto__") {
+      const base = colId.trim() && colId !== "__proto__" ? colId : "column";
       let n = 2;
-      while (usedColIds.has(colId + "-" + n)) n++;
-      colId = colId + "-" + n;
+      colId = base;
+      while (usedColIds.has(colId)) colId = base + "-" + n++;
     }
     usedColIds.add(colId);
     /* A blank or whitespace-only name (add/rename both refuse one, but
