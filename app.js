@@ -10,6 +10,18 @@ const LABELS = {
   feature: { name: "feature" },
   urgent: { name: "urgent" },
 };
+/*
+ * Own keys only: LABELS["constructor"], LABELS["toString"] and
+ * LABELS["__proto__"] are all truthy through the prototype chain,
+ * so a plain LABELS[l] check let a hand-edited import or save
+ * carry those as "labels" — they rendered as chips reading
+ * "undefined" (LABELS[key].name does not exist on them) and
+ * clicking one filtered the board by undefined. Unknown labels
+ * are meant to be dropped, so test membership properly.
+ */
+function isLabel(l) {
+  return Object.prototype.hasOwnProperty.call(LABELS, l);
+}
 
 let openLabelFor = null; // id of the card whose label menu is open, null = none
 let openDueFor = null; // id of the card whose due-date editor is open, null = none
@@ -60,7 +72,7 @@ let board = load();
 /* Tasks gained a `labels` array (subset of LABELS keys); older saves lack it. */
 for (const c of board.columns)
   for (const t of board.tasks[c.id]) {
-    t.labels = Array.isArray(t.labels) ? [...new Set(t.labels.filter((l) => LABELS[l]))] : [];
+    t.labels = Array.isArray(t.labels) ? [...new Set(t.labels.filter(isLabel))] : [];
     /* Tasks also gained a `due` date ("YYYY-MM-DD" or null); older saves lack it. */
     t.due = parseDue(t.due) ? t.due : null;
   }
@@ -178,7 +190,7 @@ function matchesSearch(task, query, colId) {
   }
   if (!query) return true;
   const hay = [task.title]
-    .concat((task.labels || []).map((l) => (LABELS[l] ? LABELS[l].name : l)))
+    .concat((task.labels || []).map((l) => (isLabel(l) ? LABELS[l].name : l)))
     .join(" ").toLowerCase();
   return hay.includes(query);
 }
@@ -291,7 +303,7 @@ function validateBoardData(data) {
              a label twice, which rendered two identical chips, and
              toggling it off in the label menu removed only one copy,
              leaving the label still ticked. */
-          labels: Array.isArray(t.labels) ? [...new Set(t.labels.filter((l) => LABELS[l]))] : [],
+          labels: Array.isArray(t.labels) ? [...new Set(t.labels.filter(isLabel))] : [],
           due: parseDue(t.due) ? t.due : null,
         };
       });
@@ -384,7 +396,7 @@ function findTask(id) {
 
 function toggleLabel(id, label) {
   const f = findTask(id);
-  if (!f || !LABELS[label]) return;
+  if (!f || !isLabel(label)) return;
   if (!Array.isArray(f.task.labels)) f.task.labels = [];
   const i = f.task.labels.indexOf(label);
   if (i === -1) f.task.labels.push(label);
