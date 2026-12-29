@@ -394,6 +394,19 @@ function findTask(id) {
   return null;
 }
 
+/*
+ * A fresh card id that no card on the board already uses. A bare
+ * Date.now() can repeat an existing id — two cards added in the same
+ * millisecond, or an imported card whose id is "now" — and then
+ * delete/duplicate/move would hit the first card sharing it.
+ * duplicateTask already walked past collisions; adding a card did not.
+ */
+function freshTaskId() {
+  let id = Date.now();
+  while (findTask(id)) id++;
+  return id;
+}
+
 function toggleLabel(id, label) {
   const f = findTask(id);
   if (!f || !isLabel(label)) return;
@@ -516,7 +529,12 @@ function sortColumnByTitle(colId) {
 function addColumn(name) {
   const clean = name.trim().slice(0, 30);
   if (!clean) return;
-  const id = "c" + Date.now().toString(36);
+  /* Unique, like duplicateColumn's copy: a repeated id (two columns
+     added in the same millisecond, or an imported column already
+     holding this one) would make board.tasks[id] = [] below wipe
+     that column's cards and render the new list twice. */
+  let id = "c" + Date.now().toString(36);
+  while (board.columns.some((c) => c.id === id)) id += "x";
   board.columns.push({ id, name: clean });
   board.tasks[id] = [];
   save(); render();
@@ -1086,7 +1104,7 @@ $("addForm").addEventListener("submit", (e) => {  e.preventDefault();
   if (!board.tasks[col]) return;
   const due = $("taskDue").value;
   rememberColumnChoice(col);
-  board.tasks[col].push({ id: Date.now(), title, labels: [], due: parseDue(due) ? due : null });
+  board.tasks[col].push({ id: freshTaskId(), title, labels: [], due: parseDue(due) ? due : null });
   save(); render();
   $("taskTitle").value = "";
   $("taskDue").value = "";
