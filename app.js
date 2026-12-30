@@ -440,6 +440,23 @@ function moveTask(id, toCol) {
 }
 
 /*
+ * Which card a drop is carrying, or null when the drag did not start
+ * on a card. The id travels under a TaskFlow-only drag type: reading
+ * "text/plain" instead meant dragging text or a file in from outside
+ * the board also dropped here — an empty payload became Number("") ===
+ * 0 and moved a card with id 0, and dragged text that happened to be
+ * a number moved the card with that id.
+ */
+const CARD_DRAG_TYPE = "application/x-taskflow-card";
+function draggedCardId(event) {
+  const raw = event && event.dataTransfer
+    ? event.dataTransfer.getData(CARD_DRAG_TYPE) : "";
+  if (!raw) return null;
+  const id = Number(raw);
+  return Number.isNaN(id) ? null : id;
+}
+
+/*
  * Duplicate a card: copy it (title, labels, due date) into the same
  * column, right after the original, with a fresh id. Recurring tasks
  * are the usual case — the copy keeps everything, the user edits the
@@ -1016,6 +1033,7 @@ function render() {
         el.appendChild(menu);
       }
       el.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData(CARD_DRAG_TYPE, String(t.id));
         e.dataTransfer.setData("text/plain", String(t.id));
         el.classList.add("dragging");
       });
@@ -1036,7 +1054,8 @@ function render() {
         e.preventDefault();
         e.stopPropagation();
         el.classList.remove("drop-before");
-        moveTaskTo(Number(e.dataTransfer.getData("text/plain")), c.id, t.id);
+        const draggedId = draggedCardId(e);
+        if (draggedId !== null) moveTaskTo(draggedId, c.id, t.id);
       });
       wrap.appendChild(el);
     }
@@ -1064,7 +1083,8 @@ function render() {
     section.addEventListener("dragleave", () => section.classList.remove("dragover"));
     section.addEventListener("drop", (e) => {
       e.preventDefault(); section.classList.remove("dragover");
-      moveTask(Number(e.dataTransfer.getData("text/plain")), c.id);
+      const draggedId = draggedCardId(e);
+      if (draggedId !== null) moveTask(draggedId, c.id);
     });
 
     section.append(h2, wrap);
