@@ -226,7 +226,27 @@ function load() {
   for (const c of DEFAULT_COLUMNS) tasks[c.id] = [];
   return { columns: DEFAULT_COLUMNS.map((c) => ({ ...c })), tasks };
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(board)); }
+let saveWarned = false; // storage-full/blocked warning, once per session
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(board));
+  } catch {
+    /*
+     * Storage full or blocked (private mode). Every other localStorage
+     * access here is guarded — load(), the theme, the column choice —
+     * but save() was not, so setItem throwing crashed the handler
+     * after the in-memory change and before render(): the click
+     * looked like it did nothing, and the change was silently lost
+     * on reload. Keep the board working in memory, warn once (not on
+     * every keystroke-sized save), and point at export for a copy
+     * that survives.
+     */
+    if (!saveWarned) {
+      saveWarned = true;
+      alert("TaskFlow couldn't save the board — browser storage is full or blocked. Changes will be lost on reload; export the board (press E) to keep a copy.");
+    }
+  }
+}
 
 /*
  * Export/import: the whole board travels as one JSON file so it can be
