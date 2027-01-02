@@ -254,7 +254,9 @@ function save() {
  * { app, version, exportedAt, board } — validateBoardData also accepts a
  * bare board object, and normalises it (drops unknown or repeated labels, bad dates,
  * over-long titles; missing or duplicate card ids and duplicate, blank
- * or "__proto__" column ids get fresh unique ones) so a hand-edited file can't corrupt the board.
+ * or "__proto__" column ids get fresh unique ones, a numeric column
+ * id is stringified and a non-string column name falls back to
+ * "Untitled column", so neither costs the column its cards) so a hand-edited file can't corrupt the board.
  */
 function serializeBoard() {
   return JSON.stringify({ app: "taskflow", version: 1, exportedAt: new Date().toISOString(), board }, null, 2);
@@ -262,7 +264,18 @@ function serializeBoard() {
 function validateBoardData(data) {
   const b = data && data.board ? data.board : data;
   if (!b || !Array.isArray(b.columns) || !b.tasks || typeof b.tasks !== "object") return null;
-  const valid = b.columns.filter((c) => c && typeof c.id === "string" && typeof c.name === "string");
+  /*
+   * A column is kept while either half of it is recognisable: a
+   * hand-edited import or save can carry a numeric id (123, where the
+   * tasks object keys it as "123" anyway) or a non-string name, and
+   * dropping the column for either threw its cards away too. The id
+   * is stringified and the name falls back below, like a blank name
+   * already does; a column with neither a usable id nor a name is
+   * still dropped, so a garbage file is still rejected.
+   */
+  const valid = b.columns.filter((c) => c && (typeof c.id === "string"
+    || (typeof c.id === "number" && Number.isFinite(c.id))
+    || typeof c.name === "string"));
   if (!valid.length) return null;
   /*
    * Ids must be unique: findTask, delete, duplicate and move all act on
@@ -286,7 +299,8 @@ function validateBoardData(data) {
   const columns = [];
   const tasks = {};
   for (const c of valid) {
-    let colId = c.id;
+    let colId = typeof c.id === "number" ? String(c.id)
+      : typeof c.id === "string" ? c.id : "";
     const duplicate = usedColIds.has(colId);
     /*
      * A blank id, or "__proto__", cannot key the tasks object either:
@@ -308,8 +322,11 @@ function validateBoardData(data) {
        column header and a blank entry in the add-form picker, with no
        visible target to double-click and rename — fall back to a name
        instead of dropping the column and its cards. */
-    columns.push({ id: colId, name: c.name.trim().slice(0, 30) || "Untitled column" });
-    const list = !duplicate && Array.isArray(b.tasks[c.id]) ? b.tasks[c.id] : [];
+    columns.push({ id: colId, name: typeof c.name === "string" ? c.name.trim().slice(0, 30) || "Untitled column" : "Untitled column" });
+    /* Only look cards up under a real id: a nameless-id column kept
+       for its name must not pick up a stray "undefined" list. */
+    const list = !duplicate && (typeof c.id === "string" || typeof c.id === "number")
+      && Array.isArray(b.tasks[c.id]) ? b.tasks[c.id] : [];
     tasks[colId] = list
       .filter((t) => t && typeof t.title === "string" && t.title.trim())
       .map((t) => {
